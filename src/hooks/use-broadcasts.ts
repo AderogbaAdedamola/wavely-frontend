@@ -94,11 +94,11 @@ function toastError(err: unknown, title: string) {
   toast.error(title, { description });
 }
 
-function useMembersMutation<TVars>(
+function useMembersMutation<TVars, TResult = unknown>(
   listId: number,
-  fn: (vars: TVars) => Promise<unknown>,
+  fn: (vars: TVars) => Promise<TResult>,
   errorTitle: string,
-  onDone?: (result: unknown) => void,
+  onDone?: (result: TResult) => void,
 ) {
   const qc = useQueryClient();
   return useMutation({
@@ -123,40 +123,28 @@ export function useAddMember(listId: number) {
 export function useAddMembers(listId: number) {
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: async (jids: string[]) => {
-      const failedJids: string[] = [];
-      let firstError: unknown;
-
-      for (let index = 0; index < jids.length; index += 10) {
-        const batch = jids.slice(index, index + 10);
-        const results = await Promise.allSettled(
-          batch.map((jid) => api.addMember(listId, jid)),
-        );
-
-        results.forEach((result, batchIndex) => {
-          if (result.status === "rejected") {
-            failedJids.push(batch[batchIndex]);
-            firstError ??= result.reason;
-          }
-        });
-      }
-
-      return {
-        added: jids.length - failedJids.length,
-        failedJids,
-        errorMessage:
-          firstError instanceof Error ? firstError.message : undefined,
-      };
-    },
-    onSuccess: ({ added, failedJids, errorMessage }) => {
+    mutationFn: (jids: string[]) => api.addMembersBatch(listId, jids),
+    onSuccess: ({ addedCount, duplicateCount }) => {
       qc.invalidateQueries({ queryKey: ["broadcast", listId, "members"] });
-      if (failedJids.length > 0) {
-        toast.error(`${added} added, ${failedJids.length} couldn't be added`, {
-          description: errorMessage,
+      toast.success(
+        duplicateCount
+          ? `Added ${addedCount} members · ${duplicateCount} duplicate selections skipped`
+          : `Added ${addedCount} members`,
+      );
+    },
+    onError: (err) => {
+      if (
+        err instanceof ApiError &&
+        err.status === 400 &&
+        err.unavailableMembers?.length
+      ) {
+        toast.error("Some selected members are no longer available", {
+          description:
+            "Refresh the WhatsApp member list, then select the current people or groups and try again.",
         });
-      } else {
-        toast.success(`Added ${added} members`);
+        return;
       }
+      toastError(err, "Couldn't add the selected members");
     },
   });
 }
@@ -171,26 +159,44 @@ export function useRemoveMember(listId: number) {
 }
 
 export function useAddByTag(listId: number) {
-  return useMembersMutation<string>(
+  return useMembersMutation<string, { count: number }>(
     listId,
     (tag) => api.addByTag(listId, tag),
     "Couldn't add by tag",
     (r) => {
-      const count = (r as { count?: number })?.count ?? 0;
-      toast.success(`Added ${count} ${count === 1 ? "contact" : "contacts"}`);
+      toast.success(`Added ${r.count} ${r.count === 1 ? "group" : "groups"}`);
     },
   );
 }
 
 export function useAddByMember(listId: number) {
-  return useMembersMutation<string>(
+  return useMembersMutation<string, { count: number }>(
     listId,
     (phone) => api.addByMember(listId, phone),
     "Couldn't add by group member",
     (r) => {
-      const count = (r as { count?: number })?.count ?? 0;
-      toast.success(`Added ${count} ${count === 1 ? "contact" : "contacts"}`);
+      toast.success(`Added ${r.count} ${r.count === 1 ? "group" : "groups"}`);
     },
+  );
+}
+
+export function useRemoveByTag(listId: number) {
+  return useMembersMutation<string, { count: number }>(
+    listId,
+    (tag) => api.removeByTag(listId, tag),
+    "Couldn't remove groups by description",
+    ({ count }) =>
+      toast.success(`Removed ${count} ${count === 1 ? "group" : "groups"}`),
+  );
+}
+
+export function useRemoveByMember(listId: number) {
+  return useMembersMutation<string, { count: number }>(
+    listId,
+    (phone) => api.removeByMember(listId, phone),
+    "Couldn't remove groups by participant",
+    ({ count }) =>
+      toast.success(`Removed ${count} ${count === 1 ? "group" : "groups"}`),
   );
 }
 

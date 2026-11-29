@@ -1,5 +1,6 @@
 import {
   CalendarClockIcon,
+  BookOpenIcon,
   MegaphoneIcon,
   PlugZapIcon,
   RadioIcon,
@@ -49,6 +50,10 @@ export const NAV: NavSection[] = [
   {
     label: "Administration",
     items: [{ href: "/admin", label: "Admin overview", icon: ShieldCheckIcon }],
+  },
+  {
+    label: "Learn",
+    items: [{ href: "/guide", label: "Command guide", icon: BookOpenIcon }],
   },
 ];
 

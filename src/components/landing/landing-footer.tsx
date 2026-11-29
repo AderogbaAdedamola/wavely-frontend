@@ -15,7 +15,28 @@ export function LandingFooter() {
             endorsed by, or connected to WhatsApp or Meta.
           </p>
         </div>
-        <nav className="flex items-center gap-1" aria-label="Footer">
+        <nav
+          className="flex flex-wrap items-center gap-1"
+          aria-label="Footer"
+        >
+          <Link
+            href="/guide"
+            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Command guide
+          </Link>
+          <Link
+            href="/terms"
+            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Terms (draft)
+          </Link>
+          <Link
+            href="/privacy"
+            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Privacy (draft)
+          </Link>
           <Link
             href="/login"
             className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"

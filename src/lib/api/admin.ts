@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api/client";
 import type {
   AdminOverview,
+  AdminEmailSubscribersResponse,
   AdminScheduleStatus,
   AdminSchedulesResponse,
   AdminUsersResponse,
@@ -18,6 +19,16 @@ export function getAdminUsers(offset: number) {
     offset: String(offset),
   });
   return apiRequest<AdminUsersResponse>(`/api/admin/users?${params}`);
+}
+
+export function getAdminEmailSubscribers(offset: number) {
+  const params = new URLSearchParams({
+    limit: String(ADMIN_PAGE_SIZE),
+    offset: String(offset),
+  });
+  return apiRequest<AdminEmailSubscribersResponse>(
+    `/api/admin/email-subscribers?${params}`,
+  );
 }
 
 export function getAdminSchedules(

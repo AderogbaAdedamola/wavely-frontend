@@ -5,6 +5,7 @@ import { VerifyEmailForm } from "@/components/auth/verify-email-form";
 
 export const metadata = {
   title: "Verify your email",
+  robots: { index: false, follow: false },
 };
 
 // Lives OUTSIDE the (auth) route group on purpose: a signed-in-but-unverified

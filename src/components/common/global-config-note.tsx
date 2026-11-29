@@ -4,8 +4,7 @@ import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { cn } from "@/lib/utils";
 
 /**
- * Surfaces SECURITY.md finding #5: AI persona and command permissions are
- * currently global — shared by every account on the server, not per-user.
+ * Command permissions are server-wide; personal reply settings are account-specific.
  */
 export function GlobalConfigNote({ className }: { className?: string }) {
   return (
@@ -16,10 +15,10 @@ export function GlobalConfigNote({ className }: { className?: string }) {
       )}
     >
       <UsersIcon />
-      <AlertTitle>Affects all accounts</AlertTitle>
+      <AlertTitle>Shared command access</AlertTitle>
       <AlertDescription className="text-muted-foreground">
-        These settings are stored globally on the server, so changes apply to
-        every account — not just yours. Per-account scoping is planned.
+        Command access rules apply across the service. Changes here can affect
+        commands used by every connected account.
       </AlertDescription>
     </Alert>
   );

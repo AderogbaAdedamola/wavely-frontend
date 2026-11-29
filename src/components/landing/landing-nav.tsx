@@ -9,9 +9,9 @@ import { Button } from "@/components/ui/button";
 import { useAuth } from "@/components/providers/auth-provider";
 
 const LINKS = [
-  { href: "#capabilities", label: "Features" },
-  { href: "#how", label: "How it works" },
-  { href: "#preview", label: "Preview" },
+  { href: "/welcome#capabilities", label: "Features" },
+  { href: "/welcome#how", label: "How it works" },
+  { href: "/guide", label: "Command guide" },
 ];
 
 export function LandingNav() {
@@ -36,13 +36,13 @@ export function LandingNav() {
 
         <div className="hidden items-center gap-1 md:flex">
           {LINKS.map((l) => (
-            <a
+            <Link
               key={l.href}
               href={l.href}
               className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
             >
               {l.label}
-            </a>
+            </Link>
           ))}
         </div>
 

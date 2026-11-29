@@ -5,6 +5,7 @@ import { ResetPasswordForm } from "@/components/auth/reset-password-form";
 
 export const metadata = {
   title: "Set a new password",
+  robots: { index: false, follow: false },
 };
 
 // The reset token arrives as a `?token=` query param in the emailed link. Read

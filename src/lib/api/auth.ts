@@ -14,12 +14,20 @@ export function register(
   email: string,
   password: string,
   confirmPassword: string,
+  emailUpdatesOptIn = false,
 ) {
   return apiRequest<RegisterResponse>("/api/auth/register", {
     method: "POST",
-    body: { name, email, password, confirmPassword },
+    body: { name, email, password, confirmPassword, emailUpdatesOptIn },
     auth: false,
   });
+}
+
+export function setEmailUpdates(optIn: boolean) {
+  return apiRequest<{ success: boolean; email_updates_opt_in: boolean }>(
+    "/api/auth/email-updates",
+    { method: "PUT", body: { optIn } },
+  );
 }
 
 /** Log in with email + password. Succeeds even when the email isn't verified —

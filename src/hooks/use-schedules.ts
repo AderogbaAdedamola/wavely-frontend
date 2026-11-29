@@ -29,10 +29,11 @@ export function useCreateSingle() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
-      timeZone: _timeZone,
-      ...input
+      targetJid,
+      messageContent,
+      executeAt,
     }: Parameters<typeof api.createSingle>[0] & { timeZone: string }) =>
-      api.createSingle(input),
+      api.createSingle({ targetJid, messageContent, executeAt }),
     onSuccess: (result, variables) => {
       qc.invalidateQueries({ queryKey: ["schedules"] });
       toast.success(
@@ -55,10 +56,11 @@ export function useCreateBroadcast() {
   const qc = useQueryClient();
   return useMutation({
     mutationFn: ({
-      timeZone: _timeZone,
-      ...input
+      listId,
+      messageContent,
+      executeAt,
     }: Parameters<typeof api.createBroadcast>[0] & { timeZone: string }) =>
-      api.createBroadcast(input),
+      api.createBroadcast({ listId, messageContent, executeAt }),
     onSuccess: (result, variables) => {
       qc.invalidateQueries({ queryKey: ["schedules"] });
       toast.success(

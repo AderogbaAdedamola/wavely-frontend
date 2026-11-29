@@ -1,6 +1,6 @@
 "use client";
 
-import { useState } from "react";
+import { useMemo, useState } from "react";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
 import {
@@ -157,7 +157,27 @@ function NewListButton() {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState("");
   const [selected, setSelected] = useState<string[]>([]);
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberType, setMemberType] = useState<"all" | "contact" | "group">(
+    "all",
+  );
   const pending = create.isPending || createWithMembers.isPending;
+  const availableMembers = useMemo(() => {
+    const selectableMembers = [
+      ...(selectable.data?.contacts ?? []),
+      ...(selectable.data?.groups ?? []),
+    ];
+    const query = memberSearch.trim().toLocaleLowerCase();
+    return selectableMembers.filter((member) => {
+      if (memberType !== "all" && member.type !== memberType) return false;
+      return (
+        !query ||
+        [member.name, member.jid, member.description ?? ""].some((value) =>
+          value.toLocaleLowerCase().includes(query),
+        )
+      );
+    });
+  }, [memberSearch, memberType, selectable.data]);
 
   function submit(e: React.FormEvent) {
     e.preventDefault();
@@ -167,6 +187,7 @@ function NewListButton() {
       setOpen(false);
       setName("");
       setSelected([]);
+      setMemberSearch("");
       router.push(`/broadcasts/${res.listId}`);
     };
     if (selected.length > 0) {
@@ -180,11 +201,11 @@ function NewListButton() {
   }
 
   function toggleMember(jid: string) {
-    setSelected((current) =>
-      current.includes(jid)
-        ? current.filter((item) => item !== jid)
-        : [...current, jid],
-    );
+    setSelected((current) => {
+      if (current.includes(jid)) return current.filter((item) => item !== jid);
+      if (current.length >= 500) return current;
+      return [...current, jid];
+    });
   }
 
   return (
@@ -229,26 +250,71 @@ function NewListButton() {
                   </span>
                 )}
               </div>
+              <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                <Label htmlFor="new-list-member-search" className="sr-only">
+                  Search WhatsApp members
+                </Label>
+                <Input
+                  id="new-list-member-search"
+                  type="search"
+                  value={memberSearch}
+                  onChange={(event) => setMemberSearch(event.target.value)}
+                  placeholder="Search people and groups"
+                />
+                <Label htmlFor="new-list-member-type" className="sr-only">
+                  Filter members by type
+                </Label>
+                <select
+                  id="new-list-member-type"
+                  value={memberType}
+                  onChange={(event) => {
+                    if (isMemberType(event.target.value)) {
+                      setMemberType(event.target.value);
+                    }
+                  }}
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <option value="all">People and groups</option>
+                  <option value="contact">People only</option>
+                  <option value="group">Groups only</option>
+                </select>
+              </div>
               <div className="max-h-48 divide-y divide-border overflow-y-auto rounded-lg border border-border">
-                {[...selectable.data.contacts, ...selectable.data.groups].map(
-                  (member) => (
+                {availableMembers.map((member) => (
                     <label
                       key={member.jid}
-                      className="flex cursor-pointer items-center gap-2 px-3 py-2 text-sm hover:bg-muted/50"
+                      className={`flex items-center gap-2 px-3 py-2 text-sm ${
+                        selected.length >= 500 && !selected.includes(member.jid)
+                          ? "cursor-not-allowed opacity-50"
+                          : "cursor-pointer hover:bg-muted/50"
+                      }`}
                     >
                       <input
                         type="checkbox"
                         checked={selected.includes(member.jid)}
+                        disabled={
+                          selected.length >= 500 && !selected.includes(member.jid)
+                        }
                         onChange={() => toggleMember(member.jid)}
                         className="size-4 accent-primary"
                       />
                       <span className="min-w-0 flex-1 truncate">
                         {member.name || member.jid}
+                        <span className="ml-2 text-xs text-muted-foreground">
+                          {member.type === "group" ? "Group" : "Person"}
+                        </span>
                       </span>
                     </label>
-                  ),
+                  ))}
+                {availableMembers.length === 0 && (
+                  <p className="px-3 py-5 text-center text-xs text-muted-foreground">
+                    No members match this search.
+                  </p>
                 )}
               </div>
+              <p className="text-xs text-muted-foreground">
+                Select up to 500 people and groups.
+              </p>
             </div>
           ) : selectable.isLoading ? (
             <Skeleton className="mb-4 h-24 w-full" />
@@ -268,4 +334,8 @@ function NewListButton() {
       </DialogContent>
     </Dialog>
   );
+}
+
+function isMemberType(value: string): value is "all" | "contact" | "group" {
+  return value === "all" || value === "contact" || value === "group";
 }

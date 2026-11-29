@@ -18,8 +18,6 @@ const bricolage = Bricolage_Grotesque({
   subsets: ["latin"],
 });
 
-// Absolute base for OG/canonical URLs. Set NEXT_PUBLIC_SITE_URL to the deployed
-// origin in production; the localhost fallback keeps dev/build working.
 const siteUrl = process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000";
 
 const description =
@@ -58,7 +56,17 @@ export const metadata: Metadata = {
     title: "Wavely — WhatsApp automation console",
     description,
   },
-  robots: { index: true, follow: true },
+  robots: {
+    index: true,
+    follow: true,
+    googleBot: {
+      index: true,
+      follow: true,
+      "max-image-preview": "large",
+      "max-snippet": -1,
+      "max-video-preview": -1,
+    },
+  },
 };
 
 export default function RootLayout({ children }: LayoutProps<"/">) {

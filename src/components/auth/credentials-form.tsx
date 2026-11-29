@@ -23,6 +23,8 @@ export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [confirmPassword, setConfirmPassword] = useState("");
+  const [acceptedTerms, setAcceptedTerms] = useState(false);
+  const [emailUpdatesOptIn, setEmailUpdatesOptIn] = useState(false);
   const [show, setShow] = useState(false);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -50,6 +52,7 @@ export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
           email.trim(),
           password,
           confirmPassword,
+          emailUpdatesOptIn,
         );
         setRegisteredMessage(message);
         setLoading(false);
@@ -177,6 +180,57 @@ export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
           <p className="text-xs text-muted-foreground">
             Use at least 8 characters.
           </p>
+        </div>
+      )}
+
+      {!isLogin && (
+        <div className="space-y-4 rounded-lg border border-border/70 bg-muted/30 p-3">
+          <label className="flex items-start gap-3 text-sm leading-5">
+            <input
+              type="checkbox"
+              name="acceptTerms"
+              checked={acceptedTerms}
+              onChange={(event) => setAcceptedTerms(event.target.checked)}
+              required
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+            />
+            <span>
+              I agree to the{" "}
+              <Link
+                href="/terms"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium underline underline-offset-4 hover:text-primary"
+              >
+                Terms of Service (draft)
+              </Link>{" "}
+              and acknowledge the{" "}
+              <Link
+                href="/privacy"
+                target="_blank"
+                rel="noreferrer"
+                className="font-medium underline underline-offset-4 hover:text-primary"
+              >
+                Privacy Policy (draft)
+              </Link>
+              .
+            </span>
+          </label>
+          <label className="flex items-start gap-3 text-sm leading-5 text-muted-foreground">
+            <input
+              type="checkbox"
+              name="emailUpdatesOptIn"
+              checked={emailUpdatesOptIn}
+              onChange={(event) =>
+                setEmailUpdatesOptIn(event.target.checked)
+              }
+              className="mt-0.5 size-4 shrink-0 accent-primary"
+            />
+            <span>
+              Email me occasional product updates and tips. This is optional
+              and can be changed later in Settings.
+            </span>
+          </label>
         </div>
       )}
 

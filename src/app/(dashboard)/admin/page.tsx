@@ -46,6 +46,7 @@ import {
 import { Tabs, TabsContent, TabsList, TabsTrigger } from "@/components/ui/tabs";
 import {
   useAdminOverview,
+  useAdminEmailSubscribers,
   useAdminSchedules,
   useAdminUsers,
 } from "@/hooks/use-admin";
@@ -54,7 +55,7 @@ import { ADMIN_PAGE_SIZE } from "@/lib/api/admin";
 import type { AdminScheduleStatus } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils";
 
-type AdminTab = "users" | "schedules";
+type AdminTab = "users" | "schedules" | "subscribers";
 type ScheduleFilter = AdminScheduleStatus | "all";
 
 const COUNT = new Intl.NumberFormat();
@@ -72,19 +73,30 @@ export default function AdminPage() {
   const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>("all");
   const [userOffset, setUserOffset] = useState(0);
   const [scheduleOffset, setScheduleOffset] = useState(0);
+  const [subscriberOffset, setSubscriberOffset] = useState(0);
   const users = useAdminUsers(userOffset, overview.isSuccess && tab === "users");
   const schedules = useAdminSchedules(
     scheduleOffset,
     scheduleFilter === "all" ? undefined : scheduleFilter,
     overview.isSuccess && tab === "schedules",
   );
+  const subscribers = useAdminEmailSubscribers(
+    subscriberOffset,
+    overview.isSuccess && tab === "subscribers",
+  );
   const queryClient = useQueryClient();
   const refreshing =
     overview.isFetching ||
-    (tab === "users" ? users.isFetching : schedules.isFetching);
+    (tab === "users"
+      ? users.isFetching
+      : tab === "schedules"
+        ? schedules.isFetching
+        : subscribers.isFetching);
 
   function changeTab(value: string) {
-    if (value === "users" || value === "schedules") setTab(value);
+    if (value === "users" || value === "schedules" || value === "subscribers") {
+      setTab(value);
+    }
   }
 
   function refresh() {
@@ -330,6 +342,7 @@ export default function AdminPage() {
           <TabsList aria-label="Admin records">
             <TabsTrigger value="users">Accounts</TabsTrigger>
             <TabsTrigger value="schedules">Schedules</TabsTrigger>
+            <TabsTrigger value="subscribers">Email subscribers</TabsTrigger>
           </TabsList>
           <TabsContent value="users">
             <RecordsCard>
@@ -472,6 +485,58 @@ export default function AdminPage() {
               )}
             </RecordsCard>
           </TabsContent>
+          <TabsContent value="subscribers">
+            <RecordsCard>
+              {subscribers.isPending ? (
+                <RecordsLoading />
+              ) : subscribers.isError ? (
+                <ErrorState
+                  error={subscribers.error}
+                  onRetry={() => subscribers.refetch()}
+                />
+              ) : (
+                <>
+                  <Table className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Name</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Subscribed</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {subscribers.data.subscribers.map((subscriber) => (
+                        <TableRow key={subscriber.id}>
+                          <TableCell className="font-medium">
+                            {subscriber.name}
+                          </TableCell>
+                          <TableCell>{subscriber.email}</TableCell>
+                          <TableCell>
+                            {formatDateTime(subscriber.subscribed_at)}
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {subscribers.data.subscribers.length === 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={3}
+                            className="h-24 text-center text-muted-foreground"
+                          >
+                            No verified subscribers have opted in yet.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                  <Pagination
+                    offset={subscriberOffset}
+                    total={subscribers.data.total}
+                    onChange={setSubscriberOffset}
+                  />
+                </>
+              )}
+            </RecordsCard>
+          </TabsContent>
         </Tabs>
       </section>
 
@@ -480,7 +545,9 @@ export default function AdminPage() {
         <AlertTitle>Read-only administration</AlertTitle>
         <AlertDescription>
           This view monitors platform activity. It does not expose message
-          contents, recipient details, or account controls.
+          contents, recipient details, or account controls. The email subscriber
+          list is for preference reporting only; this dashboard does not send
+          emails.
         </AlertDescription>
       </Alert>
     </div>

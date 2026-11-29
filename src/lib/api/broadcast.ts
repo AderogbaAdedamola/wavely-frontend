@@ -50,6 +50,18 @@ export function addMember(listId: number, jid: string) {
   });
 }
 
+export function addMembersBatch(listId: number, members: string[]) {
+  return apiRequest<{
+    success: boolean;
+    addedCount: number;
+    memberCount: number;
+    duplicateCount: number;
+  }>(`/api/broadcast/${listId}/members/batch`, {
+    method: "POST",
+    body: { members },
+  });
+}
+
 export function removeMember(listId: number, jid: string) {
   return apiRequest<{ success: boolean }>(
     `/api/broadcast/${listId}/members/${encodeURIComponent(jid)}`,

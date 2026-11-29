@@ -24,6 +24,7 @@ export interface AuthUser {
   email: string;
   is_bot_active: boolean;
   email_verified: boolean;
+  email_updates_opt_in?: boolean;
 }
 
 /** POST /api/auth/login (200) — a bearer token plus the signed-in user. Login
@@ -185,6 +186,18 @@ export interface AdminUser {
 export interface AdminUsersResponse {
   total: number;
   users: AdminUser[];
+}
+
+export interface AdminEmailSubscriber {
+  id: number;
+  name: string;
+  email: string;
+  subscribed_at: string;
+}
+
+export interface AdminEmailSubscribersResponse {
+  total: number;
+  subscribers: AdminEmailSubscriber[];
 }
 
 export type AdminScheduleStatus = ScheduleStatus;

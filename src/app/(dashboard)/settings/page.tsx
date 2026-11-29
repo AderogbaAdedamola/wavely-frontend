@@ -2,9 +2,9 @@
 
 import { useState } from "react";
 import { Loader2Icon, MapPinIcon, RotateCcwIcon } from "lucide-react";
+import { useAuth } from "@/components/providers/auth-provider";
 
 import { PageHeader } from "@/components/common/page-header";
-import { GlobalConfigNote } from "@/components/common/global-config-note";
 import { ErrorState } from "@/components/common/query-states";
 import { Button } from "@/components/ui/button";
 import {
@@ -25,6 +25,7 @@ import {
   useAiSettings,
   useBrowserTimeZone,
   useSaveAiSettings,
+  useSaveEmailUpdates,
   useSaveLocaleSettings,
   useSettings,
   useToggleBot,
@@ -53,6 +54,7 @@ export default function SettingsPage() {
       <BotCard />
       <LocaleCard />
       <ReplyStyleCard />
+      <EmailUpdatesCard />
     </div>
   );
 }
@@ -285,6 +287,41 @@ function BotCard() {
   );
 }
 
+function EmailUpdatesCard() {
+  const { user } = useAuth();
+  const save = useSaveEmailUpdates();
+  const optedIn = user?.email_updates_opt_in ?? false;
+
+  return (
+    <Card>
+      <CardHeader>
+        <CardTitle>Product updates</CardTitle>
+        <CardDescription>
+          Choose whether Wavely can email you occasional product news and tips.
+          This is optional and separate from account and security emails.
+        </CardDescription>
+        <CardAction>
+          <Switch
+            checked={optedIn}
+            onCheckedChange={(checked) => save.mutate(checked)}
+            disabled={save.isPending || !user}
+            aria-label="Receive product update emails"
+          />
+        </CardAction>
+      </CardHeader>
+      <CardContent>
+        <p className="text-sm text-muted-foreground" aria-live="polite">
+          {save.isPending
+            ? "Saving your preference…"
+            : optedIn
+              ? "You’re signed up for product updates. You can turn them off at any time."
+              : "You’re not signed up for product updates."}
+        </p>
+      </CardContent>
+    </Card>
+  );
+}
+
 /** Shared reply name and guidance. */
 function ReplyStyleCard() {
   const { data, isLoading, isError, error, refetch } = useAiSettings();
@@ -298,7 +335,6 @@ function ReplyStyleCard() {
         </CardDescription>
       </CardHeader>
       <CardContent className="space-y-4">
-        <GlobalConfigNote />
         {isLoading ? (
           <div className="space-y-4">
             <Skeleton className="h-8 w-full" />

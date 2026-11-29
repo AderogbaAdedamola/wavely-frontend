@@ -1,6 +1,12 @@
+import type { Metadata } from "next";
+
 import { RequireAuth } from "@/components/layout/require-auth";
 import { Sidebar } from "@/components/layout/sidebar";
 import { TelemetryBar } from "@/components/layout/telemetry-bar";
+
+export const metadata: Metadata = {
+  robots: { index: false, follow: false },
+};
 
 export default function DashboardLayout({
   children,

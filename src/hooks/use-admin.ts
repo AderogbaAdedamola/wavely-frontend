@@ -24,6 +24,14 @@ export function useAdminUsers(offset: number, enabled: boolean) {
   });
 }
 
+export function useAdminEmailSubscribers(offset: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["admin", "email-subscribers", offset],
+    queryFn: () => api.getAdminEmailSubscribers(offset),
+    enabled,
+  });
+}
+
 export function useAdminSchedules(
   offset: number,
   status: AdminScheduleStatus | undefined,

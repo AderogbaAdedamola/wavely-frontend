@@ -7,12 +7,19 @@ export class ApiError extends Error {
   status: number;
   /** Backend's machine-readable code, e.g. "EMAIL_NOT_VERIFIED" on the 403 gate. */
   code?: string;
+  unavailableMembers?: string[];
 
-  constructor(status: number, message: string, code?: string) {
+  constructor(
+    status: number,
+    message: string,
+    code?: string,
+    unavailableMembers?: string[],
+  ) {
     super(message);
     this.name = "ApiError";
     this.status = status;
     this.code = code;
+    this.unavailableMembers = unavailableMembers;
   }
 
   /** 503 = WhatsApp not connected for this account. */
@@ -53,12 +60,18 @@ interface RequestOptions {
 
 async function readError(
   res: Response,
-): Promise<{ message: string; code?: string }> {
+): Promise<{ message: string; code?: string; unavailableMembers?: string[] }> {
   try {
     const data = await res.json();
+    const unavailableMembers = Array.isArray(data?.unavailableMembers)
+      ? data.unavailableMembers.filter(
+          (member: unknown): member is string => typeof member === "string",
+        )
+      : undefined;
     return {
       message: (data?.error as string) || (data?.message as string) || "",
       code: (data?.code as string) || undefined,
+      unavailableMembers,
     };
   } catch {
     return { message: "" };
@@ -104,13 +117,23 @@ export async function apiRequest<T>(
   if (res.status === 403) {
     // Token is still valid — the account just can't do this yet (most often
     // EMAIL_NOT_VERIFIED). Never clear the token or redirect on a 403.
-    const { message, code } = await readError(res);
-    throw new ApiError(403, message || "You don't have access to that.", code);
+    const { message, code, unavailableMembers } = await readError(res);
+    throw new ApiError(
+      403,
+      message || "You don't have access to that.",
+      code,
+      unavailableMembers,
+    );
   }
 
   if (!res.ok) {
-    const { message } = await readError(res);
-    throw new ApiError(res.status, message || `Request failed (${res.status}).`);
+    const { message, unavailableMembers } = await readError(res);
+    throw new ApiError(
+      res.status,
+      message || `Request failed (${res.status}).`,
+      undefined,
+      unavailableMembers,
+    );
   }
 
   if (res.status === 204) return undefined as T;

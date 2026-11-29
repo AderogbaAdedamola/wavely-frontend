@@ -30,16 +30,18 @@ interface AuthContextValue {
    *  functional route on this, so the console does too. */
   isEmailVerified: boolean;
   login: (email: string, password: string) => Promise<void>;
-  /** Create an account. Resolves to the backend's confirmation message and does
-   *  NOT sign in — no token is issued; the user verifies their email then logs in. */
+  /** Create an account with optional product-update consent. Resolves to the
+   *  backend confirmation; no token is issued until the user signs in later. */
   register: (
     name: string,
     email: string,
     password: string,
     confirmPassword: string,
+    emailUpdatesOptIn: boolean,
   ) => Promise<string>;
   /** Re-fetch the current user (e.g. after verifying email) so gates re-evaluate. */
   refreshUser: () => Promise<void>;
+  updateEmailUpdatesPreference: (optIn: boolean) => void;
   logout: () => void;
 }
 
@@ -140,10 +142,17 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       email: string,
       password: string,
       confirmPassword: string,
+      emailUpdatesOptIn: boolean,
     ) => {
       // No token is returned — the account must verify its email and then sign
       // in. Hand the confirmation message back so the form can prompt for that.
-      const res = await authApi.register(name, email, password, confirmPassword);
+      const res = await authApi.register(
+        name,
+        email,
+        password,
+        confirmPassword,
+        emailUpdatesOptIn,
+      );
       return res.message;
     },
     [],
@@ -154,6 +163,12 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     reset();
     router.replace("/login");
   }, [reset, router]);
+
+  const updateEmailUpdatesPreference = useCallback((optIn: boolean) => {
+    setUser((current) =>
+      current ? { ...current, email_updates_opt_in: optIn } : current,
+    );
+  }, []);
 
   const value = useMemo<AuthContextValue>(
     () => ({
@@ -168,9 +183,19 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
       login,
       register,
       refreshUser,
+      updateEmailUpdatesPreference,
       logout,
     }),
-    [token, user, ready, login, register, refreshUser, logout],
+    [
+      token,
+      user,
+      ready,
+      login,
+      register,
+      refreshUser,
+      updateEmailUpdatesPreference,
+      logout,
+    ],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

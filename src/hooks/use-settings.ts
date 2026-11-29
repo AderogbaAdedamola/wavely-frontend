@@ -12,6 +12,7 @@ import {
   setTimeZone,
   toggleBot,
 } from "@/lib/api/settings";
+import { setEmailUpdates } from "@/lib/api/auth";
 import { useAuth } from "@/components/providers/auth-provider";
 import type { AiSettings, SettingsState } from "@/lib/types";
 
@@ -129,5 +130,24 @@ export function useSaveAiSettings() {
         description: (err as Error).message,
       });
     },
+  });
+}
+
+export function useSaveEmailUpdates() {
+  const { updateEmailUpdatesPreference } = useAuth();
+  return useMutation({
+    mutationFn: (optIn: boolean) => setEmailUpdates(optIn),
+    onSuccess: (result) => {
+      updateEmailUpdatesPreference(result.email_updates_opt_in);
+      toast.success(
+        result.email_updates_opt_in
+          ? "Product updates turned on"
+          : "Product updates turned off",
+      );
+    },
+    onError: (err) =>
+      toast.error("Couldn't update email preferences", {
+        description: (err as Error).message,
+      }),
   });
 }

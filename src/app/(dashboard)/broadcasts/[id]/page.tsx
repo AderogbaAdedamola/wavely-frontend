@@ -39,6 +39,8 @@ import {
   useContent,
   useMembers,
   useRemoveMember,
+  useRemoveByMember,
+  useRemoveByTag,
   useSelectableMembers,
   useSetContent,
 } from "@/hooks/use-broadcasts";
@@ -97,6 +99,8 @@ function MembersCard({ listId }: { listId: number }) {
   const addMembers = useAddMembers(listId);
   const addByTag = useAddByTag(listId);
   const addByMember = useAddByMember(listId);
+  const removeByTag = useRemoveByTag(listId);
+  const removeByMember = useRemoveByMember(listId);
   const removeMember = useRemoveMember(listId);
   const selectable = useSelectableMembers();
   const [selected, setSelected] = useState<string[]>([]);
@@ -108,6 +112,20 @@ function MembersCard({ listId }: { listId: number }) {
     ],
     [selectable.data],
   );
+  const [memberSearch, setMemberSearch] = useState("");
+  const [memberType, setMemberType] = useState<"all" | "contact" | "group">(
+    "all",
+  );
+  const visibleSelectableMembers = useMemo(() => {
+    const query = memberSearch.trim().toLocaleLowerCase();
+    return selectableMembers.filter((member) => {
+      if (memberType !== "all" && member.type !== memberType) return false;
+      if (!query) return true;
+      return [member.name, member.jid, member.description ?? ""].some((value) =>
+        value.toLocaleLowerCase().includes(query),
+      );
+    });
+  }, [memberSearch, memberType, selectableMembers]);
   const selectedAvailable = selected.filter(
     (jid) => !existingMembers.has(jid),
   );
@@ -127,7 +145,7 @@ function MembersCard({ listId }: { listId: number }) {
 
   function addSelected() {
     addMembers.mutate(selectedAvailable, {
-      onSuccess: ({ failedJids }) => setSelected(failedJids),
+      onSuccess: () => setSelected([]),
     });
   }
 
@@ -142,8 +160,9 @@ function MembersCard({ listId }: { listId: number }) {
       </CardHeader>
       <CardContent className="space-y-5">
         <div className="space-y-1.5">
-          <Label>Add by number or JID</Label>
+          <Label htmlFor="manual-member-jid">Add by number or WhatsApp ID</Label>
           <AddField
+            id="manual-member-jid"
             placeholder="2348012345678"
             buttonLabel="Add"
             pending={addMember.isPending}
@@ -197,8 +216,36 @@ function MembersCard({ listId }: { listId: number }) {
             </p>
           ) : (
             <>
+              <div className="grid gap-2 sm:grid-cols-[1fr_auto]">
+                <Label htmlFor="member-search" className="sr-only">
+                  Search WhatsApp contacts and groups
+                </Label>
+                <Input
+                  id="member-search"
+                  type="search"
+                  value={memberSearch}
+                  onChange={(event) => setMemberSearch(event.target.value)}
+                  placeholder="Search people and groups"
+                />
+                <Label htmlFor="member-type" className="sr-only">
+                  Filter by type
+                </Label>
+                <select
+                  id="member-type"
+                  value={memberType}
+                  onChange={(event) =>
+                    isMemberType(event.target.value) &&
+                    setMemberType(event.target.value)
+                  }
+                  className="h-9 rounded-md border border-input bg-background px-3 text-sm outline-none focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50"
+                >
+                  <option value="all">People and groups</option>
+                  <option value="contact">People only</option>
+                  <option value="group">Groups only</option>
+                </select>
+              </div>
               <div className="max-h-64 divide-y divide-border overflow-y-auto rounded-md border border-border bg-background">
-                {selectableMembers.map((member) => {
+                {visibleSelectableMembers.map((member) => {
                   const alreadyAdded = existingMembers.has(member.jid);
                   const checked = selected.includes(member.jid);
                   const atLimit = selected.length >= 500 && !checked;
@@ -240,6 +287,12 @@ function MembersCard({ listId }: { listId: number }) {
                     </label>
                   );
                 })}
+                {visibleSelectableMembers.length === 0 && (
+                  <p className="px-3 py-6 text-center text-sm text-muted-foreground">
+                    No {memberType === "all" ? "members" : `${memberType}s`} match
+                    this search.
+                  </p>
+                )}
               </div>
               <div className="flex flex-wrap items-center justify-between gap-2">
                 <p className="text-xs text-muted-foreground">
@@ -273,9 +326,12 @@ function MembersCard({ listId }: { listId: number }) {
             Import from WhatsApp — requires a connected line.
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">By contact label</Label>
+            <Label htmlFor="add-groups-by-tag" className="text-xs">
+              Add groups by description tag
+            </Label>
             <AddField
-              placeholder="e.g. customers"
+              id="add-groups-by-tag"
+              placeholder="e.g. #Mimi"
               buttonLabel="Import"
               pending={addByTag.isPending}
               onSubmit={(value, clear) =>
@@ -284,13 +340,51 @@ function MembersCard({ listId }: { listId: number }) {
             />
           </div>
           <div className="space-y-1.5">
-            <Label className="text-xs">By group member</Label>
+            <Label htmlFor="add-groups-by-participant" className="text-xs">
+              Add groups containing a person
+            </Label>
             <AddField
-              placeholder="Group member's number"
+              id="add-groups-by-participant"
+              placeholder="Phone number with country code"
               buttonLabel="Import"
               pending={addByMember.isPending}
               onSubmit={(value, clear) =>
                 addByMember.mutate(value, { onSuccess: clear })
+              }
+            />
+          </div>
+        </div>
+
+        <div className="space-y-3 rounded-lg border border-border/70 bg-muted/30 p-3">
+          <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
+            <PlugZapIcon className="size-3.5" />
+            Remove matching groups — requires a connected line.
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="remove-groups-by-tag" className="text-xs">
+              By group description tag
+            </Label>
+            <AddField
+              id="remove-groups-by-tag"
+              placeholder="e.g. #Mimi"
+              buttonLabel="Remove"
+              pending={removeByTag.isPending}
+              onSubmit={(value, clear) =>
+                removeByTag.mutate(value, { onSuccess: clear })
+              }
+            />
+          </div>
+          <div className="space-y-1.5">
+            <Label htmlFor="remove-groups-by-participant" className="text-xs">
+              By group participant
+            </Label>
+            <AddField
+              id="remove-groups-by-participant"
+              placeholder="Phone number with country code"
+              buttonLabel="Remove"
+              pending={removeByMember.isPending}
+              onSubmit={(value, clear) =>
+                removeByMember.mutate(value, { onSuccess: clear })
               }
             />
           </div>
@@ -433,11 +527,13 @@ function MessageEditor({
 
 /** A single-field add row used for members, labels, and group imports. */
 function AddField({
+  id,
   placeholder,
   buttonLabel,
   pending,
   onSubmit,
 }: {
+  id: string;
   placeholder: string;
   buttonLabel: string;
   pending: boolean;
@@ -452,6 +548,7 @@ function AddField({
   return (
     <div className="flex gap-2">
       <Input
+        id={id}
         value={value}
         placeholder={placeholder}
         onChange={(e) => setValue(e.target.value)}
@@ -473,4 +570,8 @@ function AddField({
       </Button>
     </div>
   );
+}
+
+function isMemberType(value: string): value is "all" | "contact" | "group" {
+  return value === "all" || value === "contact" || value === "group";
 }

@@ -23,10 +23,33 @@ export const metadata: Metadata = {
 };
 
 export default function WelcomePage() {
+  const structuredData = {
+    "@context": "https://schema.org",
+    "@type": "SoftwareApplication",
+    name: "Wavely",
+    applicationCategory: "BusinessApplication",
+    operatingSystem: "Web",
+    description,
+    ...(process.env.NEXT_PUBLIC_SITE_URL
+      ? {
+          url: new URL(
+            "/welcome",
+            process.env.NEXT_PUBLIC_SITE_URL,
+          ).toString(),
+        }
+      : {}),
+  };
+
   return (
     <div className="flex min-h-svh flex-col bg-background">
       <LandingNav />
       <main className="flex-1">
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{
+            __html: JSON.stringify(structuredData).replace(/</g, "\\u003c"),
+          }}
+        />
         <Hero />
         <Capabilities />
         <HowItWorks />
