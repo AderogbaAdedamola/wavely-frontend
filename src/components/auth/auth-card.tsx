@@ -31,7 +31,9 @@ export function AuthCard({
         {children}
       </div>
       {footer && (
-        <p className="mt-5 text-center text-sm text-muted-foreground">{footer}</p>
+        <div className="mt-5 text-center text-sm text-muted-foreground">
+          {footer}
+        </div>
       )}
     </div>
   );

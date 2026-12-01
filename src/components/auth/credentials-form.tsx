@@ -202,7 +202,7 @@ export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
                 rel="noreferrer"
                 className="font-medium underline underline-offset-4 hover:text-primary"
               >
-                Terms of Service (draft)
+                Terms and Conditions
               </Link>{" "}
               and acknowledge the{" "}
               <Link
@@ -211,7 +211,7 @@ export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
                 rel="noreferrer"
                 className="font-medium underline underline-offset-4 hover:text-primary"
               >
-                Privacy Policy (draft)
+                Privacy Policy
               </Link>
               .
             </span>

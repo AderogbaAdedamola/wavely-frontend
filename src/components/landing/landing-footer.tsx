@@ -29,13 +29,13 @@ export function LandingFooter() {
             href="/terms"
             className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            Terms (draft)
+            Terms and Conditions
           </Link>
           <Link
             href="/privacy"
             className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >
-            Privacy (draft)
+            Privacy
           </Link>
           <Link
             href="/login"

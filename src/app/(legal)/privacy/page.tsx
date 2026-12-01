@@ -1,7 +1,5 @@
 import type { Metadata } from "next";
 
-import { LegalDraftNotice } from "@/components/legal/legal-draft-notice";
-
 export const metadata: Metadata = {
   title: "Privacy Policy — Draft",
   description:
@@ -13,7 +11,7 @@ const SECTIONS = [
   {
     title: "1. Who is responsible",
     paragraphs: [
-      "The service operator is responsible for deciding how personal information is handled through Wavely. The operator's legal name, address, privacy contact, and applicable jurisdiction must be added after review and before launch.",
+      "Wavely is responsible for deciding how personal information is handled through the Service. A support contact must be added before publication.",
     ],
   },
   {
@@ -87,9 +85,6 @@ export default function PrivacyPage() {
         A clear outline of the account, WhatsApp, message, and delivery
         information Wavely needs to provide its features.
       </p>
-      <div className="mt-6">
-        <LegalDraftNotice />
-      </div>
       <nav
         aria-label="Privacy policy sections"
         className="mt-8 flex flex-wrap gap-2 border-y border-border py-4"

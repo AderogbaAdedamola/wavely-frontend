@@ -15,15 +15,34 @@ export default function LoginPage() {
       title="Sign in to the console"
       description="Enter your operator credentials to open the dispatch console."
       footer={
-        <>
-          Don&apos;t have an account?{" "}
-          <Link
-            href="/register"
-            className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
-          >
-            Create one
-          </Link>
-        </>
+        <div className="space-y-2">
+          <p>
+            Don&apos;t have an account?{" "}
+            <Link
+              href="/register"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Create one
+            </Link>
+          </p>
+          <p>
+            Review the{" "}
+            <Link
+              href="/terms"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Terms and Conditions
+            </Link>{" "}
+            and{" "}
+            <Link
+              href="/privacy"
+              className="font-medium text-foreground underline underline-offset-4 hover:text-primary"
+            >
+              Privacy Policy
+            </Link>
+            .
+          </p>
+        </div>
       }
     >
       <CredentialsForm mode="login" />

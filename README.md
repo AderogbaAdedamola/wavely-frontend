@@ -20,8 +20,8 @@ sessions, message delivery, and persistent data.
 - An administrator dashboard for platform metrics, accounts, schedules, and
   opted-in email subscribers. Admin access is enforced by the backend.
 - A privacy preference for optional product-update emails.
-- Draft Terms of Service and Privacy Policy pages. They are **not approved for
-  production** until reviewed and completed by the service operator and
+- Draft Terms and Conditions and Privacy Policy pages. They are **not approved
+  for production** until reviewed and completed by the service operator and
   qualified counsel.
 
 ## Requirements
@@ -164,8 +164,8 @@ Useful backend routes include `/api/docs`, `/api/docs.json`, and `/health`.
       should be restricted.
 - [ ] Confirm production registration, verification email, password reset,
       login, and logout flows against the deployed backend.
-- [ ] Approve and publish the Terms of Service and Privacy Policy; replace the
-      draft content before accepting real registrations.
+- [ ] Approve and publish the Terms and Conditions and Privacy Policy; replace
+      the draft content before accepting real registrations.
 - [ ] Confirm message/recipient consent, opt-out handling, and WhatsApp policy
       compliance for your use case.
 - [ ] Configure the backend's database, durable queue, scheduled-delivery
