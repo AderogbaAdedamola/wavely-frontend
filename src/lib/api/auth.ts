@@ -1,6 +1,7 @@
 import { apiRequest } from "@/lib/api/client";
 import type {
   AuthResponse,
+  BetaAccessCode,
   MeResponse,
   RegisterResponse,
   VerifyEmailResponse,
@@ -91,4 +92,19 @@ export function me(opts?: { suppressAuthRedirect?: boolean }) {
   return apiRequest<MeResponse>("/api/auth/me", {
     suppressAuthRedirect: opts?.suppressAuthRedirect,
   });
+}
+
+export function betaAccessStatusFromCode(
+  code?: string,
+): "pending_review" | "waitlisted" | "blocked" | null {
+  switch (code as BetaAccessCode | undefined) {
+    case "BETA_ACCESS_PENDING":
+      return "pending_review";
+    case "BETA_ACCESS_WAITLISTED":
+      return "waitlisted";
+    case "BETA_ACCESS_BLOCKED":
+      return "blocked";
+    default:
+      return null;
+  }
 }

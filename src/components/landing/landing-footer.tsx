@@ -26,6 +26,12 @@ export function LandingFooter() {
             Command guide
           </Link>
           <Link
+            href="/waitlist"
+            className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
+          >
+            Beta waitlist
+          </Link>
+          <Link
             href="/terms"
             className="rounded-md px-3 py-1.5 text-sm text-muted-foreground transition-colors hover:text-foreground"
           >

@@ -11,10 +11,13 @@ import {
 import { useRouter } from "next/navigation";
 import { useQueryClient } from "@tanstack/react-query";
 
-import { setUnauthorizedHandler } from "@/lib/api/client";
+import {
+  setBetaAccessHandler,
+  setUnauthorizedHandler,
+} from "@/lib/api/client";
 import * as authApi from "@/lib/api/auth";
 import { clearToken, getToken, isExpired, setToken } from "@/lib/auth/token";
-import type { AuthUser } from "@/lib/types";
+import type { AuthUser, BetaAccessStatus } from "@/lib/types";
 
 interface AuthContextValue {
   token: string | null;
@@ -38,9 +41,9 @@ interface AuthContextValue {
     password: string,
     confirmPassword: string,
     emailUpdatesOptIn: boolean,
-  ) => Promise<string>;
+  ) => Promise<{ message: string; betaAccessStatus?: BetaAccessStatus }>;
   /** Re-fetch the current user (e.g. after verifying email) so gates re-evaluate. */
-  refreshUser: () => Promise<void>;
+  refreshUser: () => Promise<AuthUser>;
   updateEmailUpdatesPreference: (optIn: boolean) => void;
   logout: () => void;
 }
@@ -83,6 +86,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     queryClient.setQueryData(["settings"], {
       is_bot_active: res.user.is_bot_active,
     });
+    return res.user;
   }, [queryClient]);
 
   // Hydrate from localStorage once on mount. localStorage is client-only, so
@@ -118,7 +122,7 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     };
   }, [applyAuth, reset]);
 
-  // Any 401/403 from the API client resets the session and bounces to login.
+  // Invalid sessions are cleared and sent back to sign-in.
   useEffect(() => {
     setUnauthorizedHandler(() => {
       reset();
@@ -126,6 +130,16 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     });
     return () => setUnauthorizedHandler(null);
   }, [reset, router]);
+
+  useEffect(() => {
+    setBetaAccessHandler((code) => {
+      const status = authApi.betaAccessStatusFromCode(code);
+      if (status) {
+        router.replace(`/beta/access?status=${status}`);
+      }
+    });
+    return () => setBetaAccessHandler(null);
+  }, [router]);
 
   const login = useCallback(
     async (email: string, password: string) => {
@@ -153,7 +167,10 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
         confirmPassword,
         emailUpdatesOptIn,
       );
-      return res.message;
+      return {
+        message: res.message,
+        betaAccessStatus: res.user.beta_access_status,
+      };
     },
     [],
   );

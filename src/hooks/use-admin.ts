@@ -1,9 +1,14 @@
 "use client";
 
-import { useQuery } from "@tanstack/react-query";
+import { useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import * as api from "@/lib/api/admin";
+import * as betaApi from "@/lib/api/beta";
 import type { AdminScheduleStatus } from "@/lib/types";
+import type {
+  BetaApplicationDecision,
+  BetaWaitlistDecision,
+} from "@/lib/types";
 import { useAuth } from "@/components/providers/auth-provider";
 
 export function useAdminOverview() {
@@ -41,5 +46,53 @@ export function useAdminSchedules(
     queryKey: ["admin", "schedules", status ?? "all", offset],
     queryFn: () => api.getAdminSchedules(offset, status),
     enabled,
+  });
+}
+
+export function useAdminBetaApplications(offset: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["admin", "beta", "applications", offset],
+    queryFn: () => betaApi.getAdminBetaApplications(offset),
+    enabled,
+  });
+}
+
+export function useAdminBetaWaitlist(offset: number, enabled: boolean) {
+  return useQuery({
+    queryKey: ["admin", "beta", "waitlist", offset],
+    queryFn: () => betaApi.getAdminBetaWaitlist(offset),
+    enabled,
+  });
+}
+
+export function useDecideAdminBetaApplication() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      userId,
+      decision,
+    }: {
+      userId: number | string;
+      decision: BetaApplicationDecision;
+    }) => betaApi.decideAdminBetaApplication(userId, decision),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
+    },
+  });
+}
+
+export function useDecideAdminBetaWaitlistEntry() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({
+      entryId,
+      decision,
+    }: {
+      entryId: number | string;
+      decision: BetaWaitlistDecision;
+    }) => betaApi.decideAdminBetaWaitlistEntry(entryId, decision),
+    onSuccess: async () => {
+      await queryClient.invalidateQueries({ queryKey: ["admin"] });
+    },
   });
 }

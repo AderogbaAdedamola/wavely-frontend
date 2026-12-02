@@ -25,7 +25,19 @@ export interface AuthUser {
   is_bot_active: boolean;
   email_verified: boolean;
   email_updates_opt_in?: boolean;
+  beta_access_status?: BetaAccessStatus;
 }
+
+export type BetaAccessStatus =
+  | "pending_review"
+  | "approved"
+  | "waitlisted"
+  | "blocked";
+
+export type BetaAccessCode =
+  | "BETA_ACCESS_PENDING"
+  | "BETA_ACCESS_WAITLISTED"
+  | "BETA_ACCESS_BLOCKED";
 
 /** POST /api/auth/login (200) — a bearer token plus the signed-in user. Login
  *  succeeds even when the email isn't verified; read `user.email_verified`. */
@@ -146,6 +158,11 @@ export interface AdminOverview {
     verified: number;
     unverified: number;
     botActive: number;
+    betaAccess?: {
+      pendingReview: number;
+      approved: number;
+      waitlisted: number;
+    };
   };
   whatsappSessions: {
     disconnected: number;
@@ -178,6 +195,7 @@ export interface AdminUser {
   email: string;
   email_verified: boolean;
   is_bot_active: boolean;
+  beta_access_status?: BetaAccessStatus;
   created_at: string;
   whatsapp_status: string | null;
   whatsapp_status_updated_at: string | null;
@@ -221,3 +239,31 @@ export interface AdminSchedulesResponse {
   total: number;
   schedules: AdminSchedule[];
 }
+
+export interface AdminBetaApplication {
+  id: number | string;
+  name: string;
+  email: string;
+  email_verified: boolean;
+  created_at: string;
+}
+
+export interface AdminBetaApplicationsResponse {
+  total: number;
+  applications: AdminBetaApplication[];
+}
+
+export interface AdminBetaWaitlistEntry {
+  id: number | string;
+  email: string;
+  verified_at: string;
+  created_at: string;
+}
+
+export interface AdminBetaWaitlistResponse {
+  total: number;
+  waitlist: AdminBetaWaitlistEntry[];
+}
+
+export type BetaApplicationDecision = "approved" | "waitlisted" | "blocked";
+export type BetaWaitlistDecision = "approved" | "blocked";

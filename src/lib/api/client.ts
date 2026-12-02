@@ -40,10 +40,17 @@ export class ApiError extends Error {
   }
 }
 
-// The AuthProvider registers a handler so a 401/403 anywhere resets the session.
+// The AuthProvider registers handlers for expired sessions and beta-access gates.
 let unauthorizedHandler: (() => void) | null = null;
 export function setUnauthorizedHandler(fn: (() => void) | null): void {
   unauthorizedHandler = fn;
+}
+
+let betaAccessHandler: ((code: string) => void) | null = null;
+export function setBetaAccessHandler(
+  fn: ((code: string) => void) | null,
+): void {
+  betaAccessHandler = fn;
 }
 
 interface RequestOptions {
@@ -118,6 +125,7 @@ export async function apiRequest<T>(
     // Token is still valid — the account just can't do this yet (most often
     // EMAIL_NOT_VERIFIED). Never clear the token or redirect on a 403.
     const { message, code, unavailableMembers } = await readError(res);
+    if (code?.startsWith("BETA_ACCESS_")) betaAccessHandler?.(code);
     throw new ApiError(
       403,
       message || "You don't have access to that.",

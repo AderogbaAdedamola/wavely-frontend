@@ -5,9 +5,10 @@ export default function robots(): MetadataRoute.Robots {
   return {
     rules: {
       userAgent: "*",
-      allow: ["/welcome", "/guide"],
+      allow: ["/welcome", "/guide", "/waitlist"],
       disallow: [
         "/admin",
+        "/beta",
         "/broadcasts",
         "/commands",
         "/connection",

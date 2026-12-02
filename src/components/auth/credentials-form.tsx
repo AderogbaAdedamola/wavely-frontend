@@ -14,6 +14,7 @@ import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
+import type { BetaAccessStatus } from "@/lib/types";
 
 export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
   const { login, register } = useAuth();
@@ -29,6 +30,8 @@ export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [registeredMessage, setRegisteredMessage] = useState<string | null>(null);
+  const [registeredBetaStatus, setRegisteredBetaStatus] =
+    useState<BetaAccessStatus | undefined>();
 
   async function onSubmit(e: React.FormEvent) {
     e.preventDefault();
@@ -47,14 +50,15 @@ export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
       } else {
         // Registration doesn't sign you in — it sends a verification email and
         // returns a confirmation message. Show it and point the way to sign in.
-        const message = await register(
+        const result = await register(
           name.trim(),
           email.trim(),
           password,
           confirmPassword,
           emailUpdatesOptIn,
         );
-        setRegisteredMessage(message);
+        setRegisteredMessage(result.message);
+        setRegisteredBetaStatus(result.betaAccessStatus);
         setLoading(false);
       }
     } catch (err) {
@@ -73,7 +77,11 @@ export function CredentialsForm({ mode }: { mode: "login" | "register" }) {
           <AlertDescription>{registeredMessage}</AlertDescription>
         </Alert>
         <p className="text-sm text-muted-foreground">
-          Check your inbox (and spam) for the verification link, then sign in.
+          {registeredBetaStatus === "pending_review"
+            ? "Your beta application is waiting for review. Verify your email from the link we sent, then sign in to check your application."
+            : registeredBetaStatus === "waitlisted"
+              ? "Your application is on the waitlist. Verify your email from the link we sent. If your access is approved, sign in with this same account."
+              : "Check your inbox (and spam) for the verification link, then sign in."}
         </p>
         <Button asChild size="lg" className="w-full">
           <Link href="/login">Continue to sign in</Link>

@@ -4,9 +4,12 @@ import { useState } from "react";
 import Link from "next/link";
 import {
   ActivityIcon,
+  BanIcon,
+  CheckIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
   CircleAlertIcon,
+  Clock3Icon,
   MessageCircleIcon,
   RefreshCwIcon,
   ServerIcon,
@@ -20,6 +23,17 @@ import { ErrorState } from "@/components/common/query-states";
 import { Alert, AlertDescription, AlertTitle } from "@/components/ui/alert";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+  AlertDialogTrigger,
+} from "@/components/ui/alert-dialog";
 import {
   Card,
   CardContent,
@@ -49,13 +63,22 @@ import {
   useAdminEmailSubscribers,
   useAdminSchedules,
   useAdminUsers,
+  useAdminBetaApplications,
+  useAdminBetaWaitlist,
+  useDecideAdminBetaApplication,
+  useDecideAdminBetaWaitlistEntry,
 } from "@/hooks/use-admin";
 import { ApiError } from "@/lib/api/client";
 import { ADMIN_PAGE_SIZE } from "@/lib/api/admin";
 import type { AdminScheduleStatus } from "@/lib/types";
 import { formatDateTime } from "@/lib/utils";
 
-type AdminTab = "users" | "schedules" | "subscribers";
+type AdminTab =
+  | "applications"
+  | "waitlist"
+  | "users"
+  | "schedules"
+  | "subscribers";
 type ScheduleFilter = AdminScheduleStatus | "all";
 
 const COUNT = new Intl.NumberFormat();
@@ -69,8 +92,10 @@ const SCHEDULE_FILTERS: { value: ScheduleFilter; label: string }[] = [
 
 export default function AdminPage() {
   const overview = useAdminOverview();
-  const [tab, setTab] = useState<AdminTab>("users");
+  const [tab, setTab] = useState<AdminTab>("applications");
   const [scheduleFilter, setScheduleFilter] = useState<ScheduleFilter>("all");
+  const [applicationOffset, setApplicationOffset] = useState(0);
+  const [waitlistOffset, setWaitlistOffset] = useState(0);
   const [userOffset, setUserOffset] = useState(0);
   const [scheduleOffset, setScheduleOffset] = useState(0);
   const [subscriberOffset, setSubscriberOffset] = useState(0);
@@ -84,6 +109,16 @@ export default function AdminPage() {
     subscriberOffset,
     overview.isSuccess && tab === "subscribers",
   );
+  const applications = useAdminBetaApplications(
+    applicationOffset,
+    overview.isSuccess && tab === "applications",
+  );
+  const waitlist = useAdminBetaWaitlist(
+    waitlistOffset,
+    overview.isSuccess && tab === "waitlist",
+  );
+  const decideApplication = useDecideAdminBetaApplication();
+  const decideWaitlistEntry = useDecideAdminBetaWaitlistEntry();
   const queryClient = useQueryClient();
   const refreshing =
     overview.isFetching ||
@@ -91,10 +126,20 @@ export default function AdminPage() {
       ? users.isFetching
       : tab === "schedules"
         ? schedules.isFetching
-        : subscribers.isFetching);
+        : tab === "subscribers"
+          ? subscribers.isFetching
+          : tab === "applications"
+            ? applications.isFetching
+            : waitlist.isFetching);
 
   function changeTab(value: string) {
-    if (value === "users" || value === "schedules" || value === "subscribers") {
+    if (
+      value === "applications" ||
+      value === "waitlist" ||
+      value === "users" ||
+      value === "schedules" ||
+      value === "subscribers"
+    ) {
       setTab(value);
     }
   }
@@ -214,6 +259,15 @@ export default function AdminPage() {
           note={`${COUNT.format(data.deliveries.failed.total)} failed all time`}
           accent="text-destructive"
         />
+        {data.users.betaAccess && (
+          <MetricCard
+            icon={UsersRoundIcon}
+            label="Beta applications"
+            value={data.users.betaAccess.pendingReview}
+            note={`${COUNT.format(data.users.betaAccess.waitlisted)} waitlisted`}
+            accent="text-signal"
+          />
+        )}
       </section>
 
       <section aria-labelledby="schedule-health-title" className="space-y-3">
@@ -306,7 +360,7 @@ export default function AdminPage() {
               id="records-title"
               className="mt-1 font-display text-xl font-semibold tracking-tight"
             >
-              Accounts &amp; schedules
+              Beta access &amp; platform records
             </h2>
           </div>
           {tab === "schedules" && (
@@ -339,11 +393,220 @@ export default function AdminPage() {
         </div>
 
         <Tabs value={tab} onValueChange={changeTab} className="gap-4">
-          <TabsList aria-label="Admin records">
-            <TabsTrigger value="users">Accounts</TabsTrigger>
-            <TabsTrigger value="schedules">Schedules</TabsTrigger>
-            <TabsTrigger value="subscribers">Email subscribers</TabsTrigger>
+          <TabsList
+            aria-label="Admin records"
+            className="h-auto w-full flex-wrap justify-start gap-1 sm:w-fit"
+          >
+            <TabsTrigger className="flex-none" value="applications">
+              Beta applications
+            </TabsTrigger>
+            <TabsTrigger className="flex-none" value="waitlist">
+              Waitlist
+            </TabsTrigger>
+            <TabsTrigger className="flex-none" value="users">
+              Accounts
+            </TabsTrigger>
+            <TabsTrigger className="flex-none" value="schedules">
+              Schedules
+            </TabsTrigger>
+            <TabsTrigger className="flex-none" value="subscribers">
+              Email subscribers
+            </TabsTrigger>
           </TabsList>
+          <TabsContent value="applications">
+            <RecordsCard>
+              {applications.isPending ? (
+                <RecordsLoading />
+              ) : applications.isError ? (
+                <ErrorState
+                  error={applications.error}
+                  onRetry={() => applications.refetch()}
+                />
+              ) : (
+                <>
+                  {decideApplication.isError && (
+                    <QueueMutationError error={decideApplication.error} />
+                  )}
+                  <Table className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Applicant</TableHead>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Verification</TableHead>
+                        <TableHead>Applied</TableHead>
+                        <TableHead className="text-right">Decision</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {applications.data.applications.map((application) => (
+                        <TableRow key={application.id}>
+                          <TableCell className="font-medium">
+                            {application.name}
+                          </TableCell>
+                          <TableCell>{application.email}</TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              label={
+                                application.email_verified
+                                  ? "Verified"
+                                  : "Unverified"
+                              }
+                              positive={application.email_verified}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            {formatDateTime(application.created_at)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              <Button
+                                size="sm"
+                                disabled={decideApplication.isPending}
+                                onClick={() =>
+                                  decideApplication.mutate({
+                                    userId: application.id,
+                                    decision: "approved",
+                                  })
+                                }
+                              >
+                                <CheckIcon />
+                                Approve
+                              </Button>
+                              <Button
+                                size="sm"
+                                variant="outline"
+                                disabled={decideApplication.isPending}
+                                onClick={() =>
+                                  decideApplication.mutate({
+                                    userId: application.id,
+                                    decision: "waitlisted",
+                                  })
+                                }
+                              >
+                                <Clock3Icon />
+                                Waitlist
+                              </Button>
+                              <ConfirmBlockButton
+                                label={application.email}
+                                disabled={decideApplication.isPending}
+                                onConfirm={() =>
+                                  decideApplication.mutate({
+                                    userId: application.id,
+                                    decision: "blocked",
+                                  })
+                                }
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {applications.data.applications.length === 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={5}
+                            className="h-24 text-center text-muted-foreground"
+                          >
+                            No beta applications are waiting for review.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                  <Pagination
+                    offset={applicationOffset}
+                    total={applications.data.total}
+                    onChange={setApplicationOffset}
+                  />
+                </>
+              )}
+            </RecordsCard>
+          </TabsContent>
+          <TabsContent value="waitlist">
+            <RecordsCard>
+              {waitlist.isPending ? (
+                <RecordsLoading />
+              ) : waitlist.isError ? (
+                <ErrorState
+                  error={waitlist.error}
+                  onRetry={() => waitlist.refetch()}
+                />
+              ) : (
+                <>
+                  {decideWaitlistEntry.isError && (
+                    <QueueMutationError error={decideWaitlistEntry.error} />
+                  )}
+                  <Table className="[&_td:first-child]:pl-4 [&_td:last-child]:pr-4 [&_th:first-child]:pl-4 [&_th:last-child]:pr-4">
+                    <TableHeader>
+                      <TableRow>
+                        <TableHead>Email</TableHead>
+                        <TableHead>Email confirmed</TableHead>
+                        <TableHead>Requested</TableHead>
+                        <TableHead className="text-right">Decision</TableHead>
+                      </TableRow>
+                    </TableHeader>
+                    <TableBody>
+                      {waitlist.data.waitlist.map((entry) => (
+                        <TableRow key={entry.id}>
+                          <TableCell className="font-medium">
+                            {entry.email}
+                          </TableCell>
+                          <TableCell>
+                            {formatDateTime(entry.verified_at)}
+                          </TableCell>
+                          <TableCell>
+                            {formatDateTime(entry.created_at)}
+                          </TableCell>
+                          <TableCell>
+                            <div className="flex flex-wrap justify-end gap-1.5">
+                              <Button
+                                size="sm"
+                                disabled={decideWaitlistEntry.isPending}
+                                onClick={() =>
+                                  decideWaitlistEntry.mutate({
+                                    entryId: entry.id,
+                                    decision: "approved",
+                                  })
+                                }
+                              >
+                                <CheckIcon />
+                                Approve
+                              </Button>
+                              <ConfirmBlockButton
+                                label={entry.email}
+                                disabled={decideWaitlistEntry.isPending}
+                                onConfirm={() =>
+                                  decideWaitlistEntry.mutate({
+                                    entryId: entry.id,
+                                    decision: "blocked",
+                                  })
+                                }
+                              />
+                            </div>
+                          </TableCell>
+                        </TableRow>
+                      ))}
+                      {waitlist.data.waitlist.length === 0 && (
+                        <TableRow>
+                          <TableCell
+                            colSpan={4}
+                            className="h-24 text-center text-muted-foreground"
+                          >
+                            No confirmed waitlist requests are waiting for
+                            review.
+                          </TableCell>
+                        </TableRow>
+                      )}
+                    </TableBody>
+                  </Table>
+                  <Pagination
+                    offset={waitlistOffset}
+                    total={waitlist.data.total}
+                    onChange={setWaitlistOffset}
+                  />
+                </>
+              )}
+            </RecordsCard>
+          </TabsContent>
           <TabsContent value="users">
             <RecordsCard>
               {users.isPending ? (
@@ -358,6 +621,7 @@ export default function AdminPage() {
                         <TableHead>Account</TableHead>
                         <TableHead>Email</TableHead>
                         <TableHead>Verification</TableHead>
+                        <TableHead>Beta access</TableHead>
                         <TableHead>WhatsApp</TableHead>
                         <TableHead>Bot</TableHead>
                         <TableHead>Joined</TableHead>
@@ -372,6 +636,13 @@ export default function AdminPage() {
                             <StatusBadge
                               label={user.email_verified ? "Verified" : "Unverified"}
                               positive={user.email_verified}
+                            />
+                          </TableCell>
+                          <TableCell>
+                            <StatusBadge
+                              label={prettyStatus(user.beta_access_status ?? null)}
+                              positive={user.beta_access_status === "approved"}
+                              negative={user.beta_access_status === "blocked"}
                             />
                           </TableCell>
                           <TableCell>
@@ -392,7 +663,7 @@ export default function AdminPage() {
                       {users.data.users.length === 0 && (
                         <TableRow>
                           <TableCell
-                            colSpan={6}
+                            colSpan={7}
                             className="h-24 text-center text-muted-foreground"
                           >
                             No accounts found.
@@ -544,10 +815,10 @@ export default function AdminPage() {
         <ShieldAlertIcon />
         <AlertTitle>Read-only administration</AlertTitle>
         <AlertDescription>
-          This view monitors platform activity. It does not expose message
-          contents, recipient details, or account controls. The email subscriber
-          list is for preference reporting only; this dashboard does not send
-          emails.
+          Beta decisions apply only to items still awaiting review. Applicants
+          must still verify their email before using product features. This
+          dashboard does not expose message contents or recipient details, and
+          the email subscriber list does not send emails.
         </AlertDescription>
       </Alert>
     </div>
@@ -671,6 +942,61 @@ function RecordsCard({ children }: { children: React.ReactNode }) {
       </CardHeader>
       <CardContent className="px-0">{children}</CardContent>
     </Card>
+  );
+}
+
+function QueueMutationError({ error }: { error: unknown }) {
+  return (
+    <Alert variant="destructive" className="m-4 mb-0">
+      <CircleAlertIcon />
+      <AlertTitle>Decision not saved</AlertTitle>
+      <AlertDescription>
+        {error instanceof Error
+          ? error.message
+          : "The request could not be completed."}{" "}
+        Refresh the queue before trying again.
+      </AlertDescription>
+    </Alert>
+  );
+}
+
+function ConfirmBlockButton({
+  label,
+  disabled,
+  onConfirm,
+}: {
+  label: string;
+  disabled: boolean;
+  onConfirm: () => void;
+}) {
+  return (
+    <AlertDialog>
+      <AlertDialogTrigger asChild>
+        <Button size="sm" variant="destructive" disabled={disabled}>
+          <BanIcon />
+          Block
+        </Button>
+      </AlertDialogTrigger>
+      <AlertDialogContent>
+        <AlertDialogHeader>
+          <AlertDialogTitle>Block this beta request?</AlertDialogTitle>
+          <AlertDialogDescription>
+            {label} will be removed from the review queue and won’t receive beta
+            access through this request.
+          </AlertDialogDescription>
+        </AlertDialogHeader>
+        <AlertDialogFooter>
+          <AlertDialogCancel>Cancel</AlertDialogCancel>
+          <AlertDialogAction
+            variant="destructive"
+            disabled={disabled}
+            onClick={onConfirm}
+          >
+            Block request
+          </AlertDialogAction>
+        </AlertDialogFooter>
+      </AlertDialogContent>
+    </AlertDialog>
   );
 }
 

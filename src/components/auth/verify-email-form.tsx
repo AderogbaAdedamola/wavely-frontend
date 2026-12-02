@@ -7,6 +7,7 @@ import { CheckCircle2Icon, Loader2Icon, XCircleIcon } from "lucide-react";
 
 import { useAuth } from "@/components/providers/auth-provider";
 import * as authApi from "@/lib/api/auth";
+import type { BetaAccessStatus } from "@/lib/types";
 import { Alert, AlertDescription } from "@/components/ui/alert";
 import { Button } from "@/components/ui/button";
 
@@ -26,6 +27,8 @@ export function VerifyEmailForm({ token }: { token: string | null }) {
       ? null
       : "This verification link is missing its token. Open the most recent link from your email.",
   );
+  const [betaAccessStatus, setBetaAccessStatus] =
+    useState<BetaAccessStatus | undefined>();
 
   // Fire the verify call exactly once even under StrictMode's double-mount, and
   // only touch state while mounted.
@@ -38,15 +41,29 @@ export function VerifyEmailForm({ token }: { token: string | null }) {
       started.current = true;
       authApi
         .verifyEmail(token)
-        .then(async () => {
+        .then(async (result) => {
+          let accessStatus = result.user.beta_access_status;
           if (isAuthenticated) {
             try {
-              await refreshUser();
+              const user = await refreshUser();
+              accessStatus = user.beta_access_status ?? accessStatus;
             } catch {
               // Session may have lapsed — they can still sign in fresh.
             }
           }
-          if (mounted.current) setStatus("success");
+          if (mounted.current) {
+            setBetaAccessStatus(accessStatus);
+            setMessage(
+              accessStatus === "pending_review"
+                ? "Your email is verified. Your beta application is waiting for review; sign in to check its status."
+                : accessStatus === "waitlisted"
+                  ? "Your email is verified. Your application is on the waitlist; sign in with this same email if your access is approved."
+                  : accessStatus === "blocked"
+                    ? "Your email is verified, but this beta application was not approved. Sign in to view the access status."
+                    : "Your email is verified. Your console is ready.",
+            );
+            setStatus("success");
+          }
         })
         .catch((err) => {
           if (!mounted.current) return;
@@ -77,13 +94,23 @@ export function VerifyEmailForm({ token }: { token: string | null }) {
       <div className="space-y-4">
         <Alert>
           <CheckCircle2Icon className="size-4" />
-          <AlertDescription>
-            Your email is verified. Your console is ready.
-          </AlertDescription>
+          <AlertDescription>{message}</AlertDescription>
         </Alert>
         {isAuthenticated ? (
-          <Button size="lg" className="w-full" onClick={() => router.replace("/")}>
-            Open console
+          <Button
+            size="lg"
+            className="w-full"
+            onClick={() =>
+              router.replace(
+                betaAccessStatus && betaAccessStatus !== "approved"
+                  ? `/beta/access?status=${betaAccessStatus}`
+                  : "/",
+              )
+            }
+          >
+            {betaAccessStatus && betaAccessStatus !== "approved"
+              ? "View beta status"
+              : "Open console"}
           </Button>
         ) : (
           <Button asChild size="lg" className="w-full">

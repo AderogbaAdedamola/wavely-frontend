@@ -39,6 +39,9 @@ export function FinalCta() {
               <Button asChild size="lg" variant="ghost">
                 <Link href="/login">Sign in</Link>
               </Button>
+              <Button asChild size="lg" variant="outline">
+                <Link href="/waitlist">Join the beta waitlist</Link>
+              </Button>
             </div>
           </div>
         </div>

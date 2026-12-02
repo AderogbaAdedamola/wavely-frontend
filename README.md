@@ -17,8 +17,11 @@ sessions, message delivery, and persistent data.
   management.
 - Time-zone-aware one-off and list schedules.
 - A searchable, plain-language [WhatsApp Command Guide](/guide).
-- An administrator dashboard for platform metrics, accounts, schedules, and
-  opted-in email subscribers. Admin access is enforced by the backend.
+- A public beta waitlist with email confirmation and separate beta application
+  and verified-waitlist review queues in the administrator dashboard.
+- An administrator dashboard for platform metrics, accounts, schedules,
+  waitlist entries, beta applications, and opted-in email subscribers. Admin
+  access is enforced by the backend.
 - A privacy preference for optional product-update emails.
 - Draft Terms and Conditions and Privacy Policy pages. They are **not approved
   for production** until reviewed and completed by the service operator and
@@ -71,9 +74,9 @@ sessions, message delivery, and persistent data.
    Then use `NEXT_PUBLIC_SITE_URL=http://localhost:3001`. Keep `.env.local`
    private and never commit credentials.
 
-4. Open `/welcome` for the public site, `/guide` for the command handbook, and
-   `/api/docs` for the backend's interactive API documentation (when supported
-   by the backend).
+4. Open `/welcome` for the public site, `/guide` for the command handbook,
+   `/waitlist` for the beta waitlist, and `/api/docs` for the backend's
+   interactive API documentation (when supported by the backend).
 
 ## Environment variables
 
@@ -83,10 +86,15 @@ sessions, message delivery, and persistent data.
 | `NEXT_PUBLIC_SITE_URL` | Production | Public HTTPS frontend origin for canonical metadata, sitemap, and robots. |
 | `NEXT_PUBLIC_API_BASE_URL` | No | Legacy backend-origin fallback; prefer server-only `BACKEND_ORIGIN`. |
 | `NEXT_PUBLIC_TOKEN_KEY` | No | Optional browser local-storage key for the login token. Defaults to `wavely_token`. |
+| `NEXT_PUBLIC_SUPPORT_EMAIL` | No | Public support email linked from the beta access blocked state, when provided. |
 
 Do not put secrets in `NEXT_PUBLIC_*` variables: they are compiled into browser
 code. Backend credentials, database URLs, mail keys, and administrator
 configuration belong in the backend deployment environment, not this frontend.
+`BETA_ACCESS_ENABLED` is a backend setting; when enabled, the server controls
+who receives access and sends the email confirmation links.
+Set the backend's `FRONTEND_URL` to the frontend origin so verification emails
+can link to `/verify-email` and `/beta/waitlist/verify`.
 
 ## Useful commands
 
@@ -126,6 +134,17 @@ src/
 - Admin routes are not protected by hiding the navigation item. The backend
   checks the signed-in, verified user's email against `ADMIN_EMAILS` and
   returns `403` to other users.
+- When the backend enables closed beta with `BETA_ACCESS_ENABLED=true`, account
+  registration creates a beta application. Email verification and beta
+  approval are separate requirements for using product features. The public
+  `/waitlist` flow is separate: it confirms an email, but does not create an
+  account or grant access. If an entry is approved, the user must register with
+  that same email. The frontend routes the backend's beta access error codes to
+  a status page and lets signed-in users recheck their account.
+- The admin beta queues use the documented `/api/admin/beta/applications` and
+  `/api/admin/beta/waitlist` endpoints. Decisions only apply to entries still
+  awaiting review; stale decisions are shown as errors and the queue can be
+  refreshed.
 - Reply name and instructions are account-specific. Command access rules are
   configured at the service level and can affect all accounts.
 

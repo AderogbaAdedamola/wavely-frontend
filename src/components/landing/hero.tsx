@@ -58,6 +58,9 @@ export function Hero() {
             <Button asChild size="lg" variant="outline">
               <Link href="#how">See how it works</Link>
             </Button>
+            <Button asChild size="lg" variant="ghost">
+              <Link href="/waitlist">Join the beta waitlist</Link>
+            </Button>
           </div>
         </div>
       </div>

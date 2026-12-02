@@ -5,9 +5,9 @@ export default function sitemap(): MetadataRoute.Sitemap {
   if (!siteUrl) return [];
 
   const base = new URL(siteUrl);
-  return ["/welcome", "/guide"].map((path) => ({
+  return ["/welcome", "/guide", "/waitlist"].map((path) => ({
     url: new URL(path, base).toString(),
     changeFrequency: "weekly",
-    priority: path === "/welcome" ? 1 : 0.8,
+    priority: path === "/welcome" ? 1 : path === "/waitlist" ? 0.7 : 0.8,
   }));
 }

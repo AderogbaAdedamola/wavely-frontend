@@ -12,6 +12,7 @@ const LINKS = [
   { href: "/welcome#capabilities", label: "Features" },
   { href: "/welcome#how", label: "How it works" },
   { href: "/guide", label: "Command guide" },
+  { href: "/waitlist", label: "Beta waitlist" },
 ];
 
 export function LandingNav() {
