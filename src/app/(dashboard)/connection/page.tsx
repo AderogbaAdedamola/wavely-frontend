@@ -1,6 +1,12 @@
 "use client";
 
-import { useState } from "react";
+import { useState, type FormEvent } from "react";
+import {
+  getCountries,
+  getCountryCallingCode,
+  parsePhoneNumberFromString,
+  type CountryCode,
+} from "libphonenumber-js";
 import { Loader2Icon, PowerIcon, QrCodeIcon } from "lucide-react";
 import { QRCodeSVG } from "qrcode.react";
 
@@ -42,6 +48,15 @@ import {
 } from "@/hooks/use-wa";
 import { describeWaStatus } from "@/lib/wa-state";
 import type { WaStatus } from "@/lib/types";
+
+const countryNames = new Intl.DisplayNames(["en"], { type: "region" });
+const phoneCountries = getCountries()
+  .map((country) => ({
+    code: country,
+    name: countryNames.of(country) ?? country,
+    callingCode: getCountryCallingCode(country),
+  }))
+  .sort((a, b) => a.name.localeCompare(b.name));
 
 export default function ConnectionPage() {
   const { data, isLoading } = useWaStatus();
@@ -209,35 +224,97 @@ function QrTab({
 }
 
 function PairTab() {
+  const [country, setCountry] = useState<CountryCode | "">("");
   const [phone, setPhone] = useState("");
   const pair = usePair();
   const code = pair.data?.code;
-  const digits = phone.replace(/\D/g, "");
+  const parsedPhone =
+    country && phone.trim()
+      ? parsePhoneNumberFromString(phone, country)
+      : undefined;
+  const phoneNumber = parsedPhone?.isValid()
+    ? parsedPhone.number.replace(/\D/g, "")
+    : "";
+  const invalidPhone = Boolean(country && phone.trim() && !parsedPhone?.isValid());
+
+  function handleSubmit(event: FormEvent<HTMLFormElement>) {
+    event.preventDefault();
+    if (phoneNumber) pair.mutate(phoneNumber);
+  }
 
   return (
     <div className="space-y-4">
-      <div className="space-y-1.5">
-        <Label htmlFor="phone">Phone number</Label>
-        <div className="flex gap-2">
-          <Input
-            id="phone"
-            inputMode="tel"
-            placeholder="2348012345678"
-            value={phone}
-            onChange={(e) => setPhone(e.target.value)}
-          />
-          <Button
-            onClick={() => pair.mutate(digits)}
-            disabled={pair.isPending || digits.length < 8}
-          >
-            {pair.isPending && <Loader2Icon className="animate-spin" />}
-            Get code
-          </Button>
+      <form className="space-y-4" onSubmit={handleSubmit}>
+        <div className="space-y-1.5">
+          <Label htmlFor="phone-country">Country and phone number</Label>
+          <div className="grid gap-3 sm:grid-cols-[minmax(0,0.9fr)_minmax(0,1.1fr)]">
+            <select
+              id="phone-country"
+              autoComplete="country"
+              required
+              value={country}
+              onChange={(event) => {
+                const selectedCountry = phoneCountries.find(
+                  (option) => option.code === event.target.value,
+                );
+                setCountry(selectedCountry?.code ?? "");
+                pair.reset();
+              }}
+              className="h-10 w-full rounded-md border border-input bg-background px-3 text-sm shadow-xs outline-none focus-visible:border-ring focus-visible:ring-[3px] focus-visible:ring-ring/50"
+            >
+              <option value="" disabled>
+                Choose a country
+              </option>
+              {phoneCountries.map((option) => (
+                <option key={option.code} value={option.code}>
+                  {option.name} (+{option.callingCode})
+                </option>
+              ))}
+            </select>
+            <Input
+              id="phone"
+              aria-label="Phone number without country code"
+              aria-describedby={
+                invalidPhone
+                  ? "phone-number-help phone-number-error"
+                  : "phone-number-help"
+              }
+              aria-invalid={invalidPhone}
+              inputMode="tel"
+              autoComplete="tel-national"
+              placeholder="Your WhatsApp number"
+              required
+              value={phone}
+              onChange={(event) => {
+                setPhone(event.target.value);
+                pair.reset();
+              }}
+            />
+          </div>
+          <p id="phone-number-help" className="text-xs text-muted-foreground">
+            Choose your country, then enter the number you use on WhatsApp.
+            We’ll add the country code and format it for you.
+          </p>
+          {invalidPhone && (
+            <p
+              id="phone-number-error"
+              className="text-xs text-destructive"
+              aria-live="polite"
+            >
+              Enter a valid phone number for the selected country.
+            </p>
+          )}
         </div>
-        <p className="text-xs text-muted-foreground">
-          Include your country code, digits only.
-        </p>
-      </div>
+        {parsedPhone?.isValid() && (
+          <p className="text-xs text-muted-foreground" aria-live="polite">
+            Pairing request for {parsedPhone.formatInternational()}
+          </p>
+        )}
+        <Button type="submit" disabled={pair.isPending || !phoneNumber}>
+          {pair.isPending && <Loader2Icon className="animate-spin" />}
+          Get code
+        </Button>
+      </form>
 
       {code && (
         <div className="rounded-lg bg-muted/60 p-4 text-center ring-1 ring-foreground/10">
